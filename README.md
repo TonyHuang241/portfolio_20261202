@@ -9,15 +9,15 @@
 ## 快速开始
 
 1. 复制 `config_local.example.json`，命名为 `config_local.json`，把 `root_dir` 设为代码目录和 `a_share_market_data/` 共同的上级目录。配置里以 `_dir` / `_path` 结尾的字段都相对这个目录解析。
-2. 在 [main.py](main.py) 中修改 `CONFIG_FILE` 选择任务，然后运行 `python main.py`。
+2. 运行 `python main.py`，按下表顺序依次执行三个任务，运行中会输出当前步骤和进度；某一步出错时后面的步骤不再运行。
 
-| 任务 | `CONFIG_FILE` | 入口类 |
+| 任务 | 配置文件 | 入口类 |
 | --- | --- | --- |
 | 数据更新 | `portfolio_20261202/config/config_data_update.json` | `DataUpdater`（经 `update_data/update_data.py` 的 `run(config)` 调用） |
 | 因子构建 | `portfolio_20261202/config/config_factor_construction.json` | `MiddleFreqFactorConstructor`（经 `factors/construction/factors.py` 的 `run(config, construction_mode)` 调用） |
 | 交易策略 | `portfolio_20261202/config/config_trading_strategies.json` | `StrategyEvaluation`（经 `trading_strategies/evaluation.py` 的 `run(config)` 调用） |
 
-第一次使用时按表格顺序执行。仓库不含行情数据，需要自行准备。数据更新和因子构建都有 `update_all` 字段：设为 `1` 时全量重算并覆盖结果，设为 `0` 时只补算缺失的日期。
+仓库不含行情数据，需要自行准备。数据更新和因子构建都有 `update_all` 字段：设为 `1` 时全量重算并覆盖结果，设为 `0` 时只补算缺失的日期。
 
 依赖：pandas、numpy、pyarrow、tqdm。
 
@@ -33,7 +33,7 @@ trading_strategies/      # 交易策略：evaluation.py 为唯一入口，strate
 
 ## 数据更新
 
-从 `new_data_dir` 读取 `daily_minutes.csv`、`stock_exrights.csv`、`limit_price.csv`、`stock_st_status.csv`、`index_stocks_history.csv`、`mkcap.csv` 和 `fundamentals_quarterly.csv`，结果写到 `output_dir`：
+从 `new_data_dir` 读取 `daily_minutes.csv`、`stock_exrights.csv`、`limit_price.csv`、`stock_st_status.csv`、`stock_info.csv`、`index_stocks_history.csv`、`mkcap.csv` 和 `fundamentals_quarterly.csv`，结果写到 `output_dir`：
 
 | 输出 | 内容 |
 | --- | --- |
@@ -42,6 +42,7 @@ trading_strategies/      # 交易策略：evaluation.py 为唯一入口，strate
 | `stock_daily/daily_stock_data_10am.parquet` | 每日 10:00 后复权价格，作为回测成交价；附与日线相同的 `trade_day`，停牌标记 `is_suspended`（停牌日保留价格，不计入连续交易天数，记为空），以及连续交易天数 `consecutive_trading_days`（停牌 10 个交易日及以上时重新计数） |
 | `fundamentals/financial_data.parquet` | 季度财报，每个报告期一行，以 `code`、`report_date`（报告期末）为唯一键，公告日为 `date`（匹配日线时使用）；流量变量转为 TTM（`*_ttm`）和当季度值（`*_q`） |
 | `fundamentals/`、`limit_price/`、`stock_st_status/` | 日度和月度市值、涨跌停价、ST 状态 |
+| `stock_info/stock_info.parquet` | 股票基本信息，每只股票一行：六位代码 `code`、简称 `name`、行业 `industry`、证监会行业 `csrc_industry`、地区 `region` 和概念 `concept`；策略用它给持仓清单补股票简称 |
 | `index_stock/index_stock.parquet` | 指数成分股快照长表，列为 `date`、`code`、`index_code`、`index_name`，每行是某指数某期的一只成分股；每半年末一期（外加下载时最新一期），`date` 为快照日期，不是每日数据，使用时先把交易日对应到当天及之前最近一期快照再合并 |
 | `index_stock/index_list.csv` | 指数清单，每个指数一行：`index_code`、`index_name`、最新一期快照日期 `date` 和该期成分股数量 `stock_count` |
 

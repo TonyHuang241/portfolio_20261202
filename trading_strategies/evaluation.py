@@ -22,6 +22,7 @@ class StrategyEvaluation:
     def run(self):
         """holdings_path 为空时运行 strategy 指定的策略生成持仓清单，否则直接读取该清单；然后回测并生成报告。"""
         if self.holdings_path:
+            print(f"[Trading strategies] Loading holdings from {self.holdings_path}", flush=True)
             holdings = pd.read_csv(self.holdings_path, dtype={"code": str, "date": str, "trade_date": str})
             # 清单没有 strategy 列时，用文件名去掉 Holdings 后缀作为策略名。
             if "strategy" not in holdings.columns:
@@ -33,9 +34,12 @@ class StrategyEvaluation:
                 holdings.to_csv(output_path, index=False, encoding="utf-8-sig")
         else:
             # 策略按文件名加载，文件名即类名，新增策略不需要改动这里。
+            print(f"[Trading strategies] Running strategy {self.strategy}", flush=True)
             module = import_module(f"trading_strategies.strategies.{self.strategy}")
             holdings = getattr(module, self.strategy)(self.config).run()
+        print("[Trading strategies] Loading backtest data", flush=True)
         StrategyBacktest(holdings, self.backtest_data_dir, self.limit_price_dir, self.output_dir, self.fee_rate, self.min_fee, self.initial_cash).run()
+        print("[Trading strategies] Generating HTML report", flush=True)
         StrategyReport(self.output_dir, holdings["strategy"].iloc[0], self.fee_rate, self.min_fee, self.initial_cash).run()
 
 

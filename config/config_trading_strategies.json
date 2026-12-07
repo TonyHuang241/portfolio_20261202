@@ -4,7 +4,7 @@
     "backtest_data_dir": "a_share_market_data/stock_daily/daily_stock_data_10am.parquet",
     "limit_price_dir": "a_share_market_data/limit_price/",
     "stock_st_status_dir": "a_share_market_data/stock_st_status/",
-    "stock_info_path": "a_share_market_data/__daily_data_update/stock_info.csv",
+    "stock_info_path": "a_share_market_data/stock_info/stock_info.parquet",
     "output_dir": "a_share_market_data/strategies_evaluation_output/",
     "holdings_path": "",
     "strategy": "MarketTiming",

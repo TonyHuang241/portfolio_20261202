@@ -72,6 +72,7 @@ class MiddleFreqFactorConstructor:
         if not self.factors:
             return
 
+        print("[Factor construction] Loading daily data and existing factors", flush=True)
         daily = pd.read_parquet(os.path.join(self.stock_daily_dir, "daily_stock_data.parquet"))
         daily = daily.sort_values(["code", "date"])
         trade_dates = sorted(daily["date"].unique())
@@ -94,8 +95,10 @@ class MiddleFreqFactorConstructor:
 
         pending_dates = sorted(set.union(*pending_by_factor.values()))
         if not pending_dates:
+            print("[Factor construction] No pending dates, factors unchanged", flush=True)
             return
 
+        print(f"[Factor construction] Preparing daily data and stock pool for {len(pending_dates)} pending dates ({pending_dates[0]} - {pending_dates[-1]})", flush=True)
         # 因子最早用到的日线距当日的交易日数一般等于 lookback_days，个别因子多 1 天（如 PastorStambaughGamma 以前一交易日的收益为自变量），故多预留 1 个交易日，使增量更新与全量计算结果一致。
         history_days = max(factor.lookback_days for factor in self.factors.values()) + 1
         history_start = trade_dates[max(0, trade_dates.index(pending_dates[0]) - history_days)]

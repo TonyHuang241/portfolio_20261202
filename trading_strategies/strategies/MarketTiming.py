@@ -76,13 +76,14 @@ class MarketTiming:
 
     def run(self):
         """选股、择时后保存并返回每日持仓清单（含下一交易日，hold 为 False 表示空仓），回测和报告由 evaluation.py 统一完成。"""
+        print("[Trading strategies] MarketTiming: selecting stocks", flush=True)
         stocks = self.select_stocks()
+        print("[Trading strategies] MarketTiming: timing market", flush=True)
         stocks = self.time_market(stocks)
         stocks = stocks.loc[stocks["select_rank"].le(self.select_size) & stocks["date"].ge(self.start_date), ["date", "trade_date", "code", self.pool_factor, self.select_factor, "hold"]]
         stocks = stocks.sort_values(["date", self.select_factor], ascending=[True, self.select_ascending])
         # 补充股票中文简称。
-        stock_info = pd.read_csv(self.stock_info_path, usecols=["code", "name"], dtype=str)
-        stock_info["code"] = stock_info["code"].str.split(".").str[0]
+        stock_info = pd.read_parquet(self.stock_info_path, columns=["code", "name"])
         stocks.insert(3, "name", stocks["code"].map(stock_info.set_index("code")["name"]))
         stocks.insert(0, "strategy", type(self).__name__)
         os.makedirs(self.output_dir, exist_ok=True)

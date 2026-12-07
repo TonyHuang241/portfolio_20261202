@@ -4,7 +4,7 @@ A 股交易策略项目：整理分钟/日线行情，构建中频因子，运�
 
 ## 运行方式
 
-在 [main.py](main.py) 中修改 `CONFIG_FILE` 选择任务，然后执行 `python main.py`。本地数据根目录由 `config_local.json` 的 `root_dir` 指定，配置中以 `_dir` / `_path` 结尾的字段会自动拼到该根目录下。
+执行 `python main.py`，按下表顺序依次运行三个任务，各步骤用 `print(..., flush=True)` 或 tqdm 进度条输出当前进度。本地数据根目录由 `config_local.json` 的 `root_dir` 指定，配置中以 `_dir` / `_path` 结尾的字段会自动拼到该根目录下。
 
 | 任务 | 配置文件 | 入口类 |
 | --- | --- | --- |

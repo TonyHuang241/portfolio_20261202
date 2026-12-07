@@ -2,6 +2,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 
 class StrategyBacktest:
@@ -84,7 +85,7 @@ class StrategyBacktest:
         actual = np.zeros(target.shape)
         previous = np.zeros(target.shape[1])
         cash = self.initial_cash
-        for day in range(len(target)):
+        for day in tqdm(range(len(target)), desc="Backtesting daily rebalancing", unit="day"):
             previous = np.round(previous * adjust.iloc[day].to_numpy(), 6)
             locked = (previous > 0) & (down_limit.iloc[day].to_numpy() | suspended.iloc[day].to_numpy())
             sellable = (previous > 0) & ~locked

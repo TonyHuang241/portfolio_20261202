@@ -31,6 +31,7 @@ class DataUpdater:
         return codes.map(dict(zip(unique_codes, formatted_codes)))
 
     def integrate_data(self):
+        print("[Data update] Reading daily_minutes.csv and stock_exrights.csv", flush=True)
         minutes = pd.read_csv(Path(self.new_data_dir) / "daily_minutes.csv", dtype={"code": str})
         exrights = pd.read_csv(Path(self.new_data_dir) / "stock_exrights.csv", dtype={"code": str})
         exrights["code"] = exrights["code"].str.split(".", n=1).str[0].str.zfill(6)
@@ -51,6 +52,7 @@ class DataUpdater:
         adj_factors_dir.mkdir(parents=True, exist_ok=True)
         exrights.to_csv(adj_factors_dir / "stock_exrights.csv", index=False, encoding="utf-8-sig")
 
+        print("[Data update] Saving limit price", flush=True)
         limit_price = pd.read_csv(Path(self.new_data_dir) / "limit_price.csv", dtype={"code": str, "date": str})
         limit_price["code"] = self._format_codes(limit_price["code"])
         # 日级日期统一使用 date 列及 YYYYMMDD 字符串，与因子和评估数据一致。
@@ -59,6 +61,7 @@ class DataUpdater:
         limit_price_dir.mkdir(parents=True, exist_ok=True)
         limit_price.to_parquet(limit_price_dir / "limit_price.parquet", index=False)
 
+        print("[Data update] Saving ST status", flush=True)
         stock_st_status = pd.read_csv(Path(self.new_data_dir) / "stock_st_status.csv", dtype={"code": str, "date": str})
         stock_st_status["code"] = self._format_codes(stock_st_status["code"])
         stock_st_status["date"] = self._format_dates(stock_st_status["date"])
@@ -66,8 +69,17 @@ class DataUpdater:
         stock_st_status_dir.mkdir(parents=True, exist_ok=True)
         stock_st_status.to_parquet(stock_st_status_dir / "stock_st_status.parquet", index=False)
 
+        # 股票基本信息：每只股票一行，code 统一为六位代码，简称、行业、地区、概念等列按原样储存。
+        print("[Data update] Saving stock info", flush=True)
+        stock_info = pd.read_csv(Path(self.new_data_dir) / "stock_info.csv", dtype=str)
+        stock_info["code"] = self._format_codes(stock_info["code"])
+        stock_info_dir = Path(self.output_dir) / "stock_info"
+        stock_info_dir.mkdir(parents=True, exist_ok=True)
+        stock_info.to_parquet(stock_info_dir / "stock_info.parquet", index=False)
+
         # 指数成分股：源文件是每半年末一期（外加下载时最新一期）的成分股快照，按原样储存，date 为快照日期，每行是某指数某期的一只成分股。
         # 快照不是每日数据，使用时先把交易日对应到当天及之前最近一期快照，再按 code 合并。
+        print("[Data update] Saving index constituents", flush=True)
         index_stock = pd.read_csv(Path(self.new_data_dir) / "index_stocks_history.csv", dtype={"index_code": str, "code": str, "date": str})
         index_stock["code"] = self._format_codes(index_stock["code"])
         index_stock["date"] = self._format_dates(index_stock["date"])
@@ -81,6 +93,7 @@ class DataUpdater:
         index_list = index_list.groupby(["index_code", "index_name", "date"], as_index=False).agg(stock_count=("code", "nunique"))
         index_list.to_csv(index_stock_dir / "index_list.csv", index=False, encoding="utf-8-sig")
 
+        print("[Data update] Saving market cap", flush=True)
         mkcap = pd.read_csv(Path(self.new_data_dir) / "mkcap.csv", dtype={"code": str, "trading_day": str})
         mkcap["code"] = self._format_codes(mkcap["code"])
         mkcap = mkcap.rename(columns={"trading_day": "date", "total_value": "mkcap"})
@@ -96,6 +109,7 @@ class DataUpdater:
         mkcap_monthly.to_parquet(fundamentals_dir / "mkcap_monthly.parquet", index=False)
 
         # 季度财务数据：报告期末记为 report_date（数据对应的时间），公告日记为 date（与日线对齐和匹配时使用）；报告期另见 year、quarter 列。
+        print("[Data update] Saving quarterly financial data", flush=True)
         financial_data = pd.read_csv(Path(self.new_data_dir) / "fundamentals_quarterly.csv", dtype={"secu_code": str, "publ_date": str})
         financial_data = financial_data.rename(columns={"secu_code": "code", "publ_date": "date", "end_date": "report_date"})
         financial_data["code"] = self._format_codes(financial_data["code"])
@@ -201,6 +215,7 @@ class DataUpdater:
         existing_dates = set()
 
         # 增量更新时读取已有结果；全量更新从起始日期重新计算。
+        print("[Data update] Loading existing daily and 10am data", flush=True)
         if self.update_all != 1 and backtest_file.exists():
             existing_data = pd.read_parquet(backtest_file)
             existing_data["trade_time"] = pd.to_datetime(existing_data["trade_time"])
@@ -222,6 +237,7 @@ class DataUpdater:
             existing_dates.clear()
 
         # 两个结果均已有的日期才跳过；从 ZIP 和普通文件夹中收集缺失日期，普通文件优先使用。
+        print("[Data update] Collecting pending minute files", flush=True)
         minutes_dir = Path(self.output_dir) / "stock_minutes"
         daily_sources = {}
         for archive in sorted(minutes_dir.glob("*.zip")):
@@ -240,6 +256,7 @@ class DataUpdater:
 
         # 增量更新没有待补日期时，避免重写。
         if tables and daily_tables and not daily_sources:
+            print("[Data update] No pending dates, daily and 10am data unchanged", flush=True)
             return
 
         # 同时生成日频 OHLC 和恰好 10:00 且开盘价不为 0 的回测记录。
@@ -251,6 +268,7 @@ class DataUpdater:
             daily_tables.extend([daily_stock for _, daily_stock in results])
 
         # 合并新旧日线（均为原始价格），按日期和股票代码去重、排序。
+        print("[Data update] Adjusting and saving daily_stock_data.parquet", flush=True)
         daily_stock_data = pd.concat(daily_tables, ignore_index=True)
         daily_stock_data["code"] = self._format_codes(daily_stock_data["code"].astype(str))
         daily_stock_data = daily_stock_data.drop_duplicates(subset=["date", "code"], keep="last")
@@ -269,6 +287,7 @@ class DataUpdater:
         daily_stock_data.to_parquet(daily_stock_file, index=False)
 
         # 合并新旧数据，按时间和股票代码去重、复权、排序后保存。
+        print("[Data update] Adjusting and saving daily_stock_data_10am.parquet", flush=True)
         backtest_data = pd.concat(tables, ignore_index=True)
         backtest_data["code"] = self._format_codes(backtest_data["code"].astype(str))
         backtest_data = backtest_data.drop_duplicates(subset=["trade_time", "code"], keep="last")
