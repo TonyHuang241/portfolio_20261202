@@ -1,4 +1,5 @@
 {
     "root_dir": "/absolute/path/to/parent",
-    "python_path": "/absolute/path/to/python"
+    "python_path": "/absolute/path/to/python",
+    "processes": 8
 }

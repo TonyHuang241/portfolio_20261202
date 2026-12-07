@@ -21,6 +21,8 @@ def load_config(config_file):
     for key, value in config.items():
         if key.endswith(("_dir", "_path")) and value:
             config[key] = str(root_dir / value)
+    # 并行进程数取决于本机配置，统一从 config_local.json 读取
+    config["processes"] = config_local["processes"]
     return config
 
 

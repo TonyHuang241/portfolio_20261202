@@ -8,7 +8,7 @@
 
 ## 快速开始
 
-1. 复制 `config_local.example.json`，命名为 `config_local.json`，把 `root_dir` 设为代码目录和 `a_share_market_data/` 共同的上级目录。配置里以 `_dir` / `_path` 结尾的字段都相对这个目录解析。
+1. 复制 `config_local.example.json`，命名为 `config_local.json`，把 `root_dir` 设为代码目录和 `a_share_market_data/` 共同的上级目录。配置里以 `_dir` / `_path` 结尾的字段都相对这个目录解析。`processes` 是数据更新和因子构建的并行进程数，按本机 CPU 核数和内存情况设置。
 2. 运行 `python main.py`，按下表顺序依次执行三个任务，运行中会输出当前步骤和进度；某一步出错时后面的步骤不再运行。
 
 | 任务 | 配置文件 | 入口类 |
