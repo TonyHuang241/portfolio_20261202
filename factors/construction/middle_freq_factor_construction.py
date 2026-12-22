@@ -11,6 +11,8 @@ class MiddleFreqFactorConstructor:
         self.stock_daily_dir = config["stock_daily_dir"]
         self.backtest_data_path = os.path.join(self.stock_daily_dir, "daily_stock_data_10am.parquet")
         self.stock_st_status_dir = config["stock_st_status_dir"]
+        self.index_stock_dir = config["index_stock_dir"]
+        self.stock_index = config["stock_index"]
         self.financial_data_path = os.path.join(config["fundamentals_dir"], "financial_data.parquet")
         self.output_dir = config["output_dir"]
         self.middle_factor_calc_dir = config["middle_factor_calc_dir"]
@@ -33,7 +35,7 @@ class MiddleFreqFactorConstructor:
             self.factors[factor_name] = getattr(module, factor_name)
 
     def _select_stock_codes(self, trade_dates):
-        """生成每日股票池：非 ST、连续交易至少 250 天；不区分板块，非主板在评估时剔除。"""
+        """生成每日股票池：stock_index 指数成分股、非 ST、连续交易至少 250 天；不区分板块，非主板在评估时剔除。"""
         # 读取时先按时间区间和数值条件下推过滤，只对剩余行做日期字符串转换。
         stock_pool = pd.read_parquet(
             self.backtest_data_path,
@@ -48,6 +50,15 @@ class MiddleFreqFactorConstructor:
         day_codes, days = pd.factorize(pd.to_datetime(stock_pool["trade_time"]).dt.normalize())
         stock_pool["date"] = days.strftime("%Y%m%d").take(day_codes)
         stock_pool = stock_pool.loc[stock_pool["date"].isin(trade_dates), ["date", "code"]]
+
+        # 只保留 stock_index 指数的成分股：成分股快照每半年一期，每个日期使用当天及之前最近一期快照，首期快照之前的日期没有样本。
+        index_stock = pd.read_parquet(os.path.join(self.index_stock_dir, "index_stock.parquet"), columns=["code", "date"], filters=[("index_code", "==", self.stock_index)])
+        index_stock = index_stock.rename(columns={"date": "snapshot_date"})
+        snapshot_dates = pd.DataFrame({"date": trade_dates})
+        for snapshot_date in sorted(index_stock["snapshot_date"].unique()):
+            snapshot_dates.loc[snapshot_dates["date"] >= snapshot_date, "snapshot_date"] = snapshot_date
+        index_stock = index_stock.merge(snapshot_dates, on="snapshot_date")
+        stock_pool = stock_pool.merge(index_stock[["code", "date"]], on=["code", "date"])
 
         stock_st_status = pd.read_parquet(os.path.join(self.stock_st_status_dir, "stock_st_status.parquet"), columns=["code", "date", "is_st"])
         stock_pool = stock_pool.merge(stock_st_status, on=["code", "date"], how="left")
@@ -102,7 +113,7 @@ class MiddleFreqFactorConstructor:
         # 因子最早用到的日线距当日的交易日数一般等于 lookback_days，个别因子多 1 天（如 PastorStambaughGamma 以前一交易日的收益为自变量），故多预留 1 个交易日，使增量更新与全量计算结果一致。
         history_days = max(factor.lookback_days for factor in self.factors.values()) + 1
         history_start = trade_dates[max(0, trade_dates.index(pending_dates[0]) - history_days)]
-        # 计算前剔除停牌（数据更新中按全天成交量为 0 判定）的日线，以及 ST 和连续交易不满 250 天的观测。
+        # 计算前剔除停牌（数据更新中按全天成交量为 0 判定）的日线，以及非 stock_index 指数成分股、ST 和连续交易不满 250 天的观测。
         daily = daily.loc[daily["date"].ge(history_start)]
         daily = daily.loc[~daily["is_suspended"].eq(True)]
         stock_pool = self._select_stock_codes(trade_dates[trade_dates.index(history_start):])

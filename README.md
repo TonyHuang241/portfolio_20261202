@@ -54,7 +54,7 @@ trading_strategies/      # 交易策略：evaluation.py 为唯一入口，strate
 | --- | --- | --- |
 | 中频 | 历史日线和财务数据 | `AmihudIlliquidity1m`、`Volatility1m` |
 
-- 股票池剔除 ST 股，以及连续交易不满 250 天的股票。
+- 股票池只保留 `stock_index` 指定指数（指数代码，如中小300 为 `399008`，可选指数见 `index_stock/index_list.csv`）的成分股，再剔除 ST 股，以及连续交易不满 250 天的股票；成分股快照每半年一期，每个日期使用当天及之前最近一期。
 - 每个脚本对应一个因子，输出的 parquet 只有 `code`、`date` 和以因子名命名的一列因子值。多日均值等变体单独写成因子，如 `AmihudIlliquidity1m` 是最近 20 个交易日 `AmihudIlliquidity` 的均值。
 - 新增因子的方法：在 [middle_freq_factor_calculation/](factors/construction/middle_freq_factor_calculation/) 下新建与类名同名的文件，继承 `_BaseMiddleFreqFactor`，实现 `calculate()`，返回 `code`、`date` 和以类名命名的一列因子值。构建器按文件名自动注册。中频因子还需设置 `lookback_days`：增量更新时构建器按其最大值多预留 1 个交易日截取历史日线，因此因子最早用到的日线距当日不能超过 `lookback_days` + 1 个交易日。
 

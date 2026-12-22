@@ -7,11 +7,13 @@
     "seperator3": "-----------------------config for all factors---------------------",
     "stock_daily_dir": "a_share_market_data/stock_daily/",
     "stock_st_status_dir": "a_share_market_data/stock_st_status/",
+    "index_stock_dir": "a_share_market_data/index_stock/",
     "fundamentals_dir": "a_share_market_data/fundamentals/",
     "adj_factor_dir": "a_share_market_data/adj_factor/",
     "output_dir": "a_share_market_data/factors/",
     
     "start_date": "20150101",
     "end_date": "20270930",
+    "stock_index": "399008",
     "update_all": 1
 }
