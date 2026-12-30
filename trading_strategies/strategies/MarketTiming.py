@@ -49,7 +49,7 @@ class MarketTiming:
         daily = daily.sort_values(["code", "date"])
         daily["return"] = daily.groupby("code")["close"].pct_change(fill_method=None)
 
-        # 信号日收盘后确定持仓，下一交易日 10 点按 trade_date 交易。
+        # 信号日收盘后确定持仓，下一交易日开盘按 trade_date 交易。
         trade_dates = sorted(daily["date"].unique())
         stocks["trade_date"] = stocks["date"].map(dict(zip(trade_dates[:-1], trade_dates[1:])))
         timing = stocks.merge(daily.rename(columns={"date": "trade_date"}), on=["code", "trade_date"])

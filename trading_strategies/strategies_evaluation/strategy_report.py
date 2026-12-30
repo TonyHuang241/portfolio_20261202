@@ -5,13 +5,13 @@ import pandas as pd
 
 
 class StrategyReport:
-    LABELS = {"return": "理论", "net_return": "扣费", "slippage_return": "扣费+滑点"}
+    LABELS = {"return": "理论", "net_return": "扣费"}
     PERCENT_COLUMNS = ["区间收益", "年化收益", "年化波动", "最大回撤", "日胜率", "月胜率", "持仓日占比", "日均换手", "最大单日收益", "最大单日亏损"]
-    DETAIL_COLUMNS = ["code", "name", "previous_shares", "shares", "buy_price", "sell_price", "stock_return", "pnl", "fee", "slippage", "target", "up_limit", "down_limit", "suspended"]
+    DETAIL_COLUMNS = ["code", "name", "previous_shares", "shares", "buy_price", "sell_price", "stock_return", "pnl", "fee", "target", "up_limit", "down_limit", "suspended"]
     # 报告样式：颜色集中定义为 CSS 变量，深色模式另配一套；曲线颜色与 LABELS 的键同名；月度收益按 A 股习惯红涨绿跌。
     STYLE = """
-:root { --bg: #f5f7fb; --card: #ffffff; --ink: #172b4d; --muted: #6b7c94; --line: #e3e9f2; --grid: #e8edf5; --head: #f4f7fb; --accent: #2563a4; --return: #2a78d6; --net_return: #eb6834; --slippage_return: #1baf7a; --up: #d03b32; --down: #148a52; }
-@media (prefers-color-scheme: dark) { :root { --bg: #111110; --card: #1a1a19; --ink: #f2f2ee; --muted: #a3a29a; --line: #2e2e2b; --grid: #2a2a28; --head: #222220; --accent: #86b6ef; --return: #3987e5; --net_return: #d95926; --slippage_return: #199e70; --up: #f0726a; --down: #4cc38a; } }
+:root { --bg: #f5f7fb; --card: #ffffff; --ink: #172b4d; --muted: #6b7c94; --line: #e3e9f2; --grid: #e8edf5; --head: #f4f7fb; --accent: #2563a4; --return: #2a78d6; --net_return: #eb6834; --up: #d03b32; --down: #148a52; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111110; --card: #1a1a19; --ink: #f2f2ee; --muted: #a3a29a; --line: #2e2e2b; --grid: #2a2a28; --head: #222220; --accent: #86b6ef; --return: #3987e5; --net_return: #d95926; --up: #f0726a; --down: #4cc38a; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums; }
@@ -33,7 +33,7 @@ section { padding: 22px 24px; margin-bottom: 20px; } h2 { margin: 0; font-size: 
 .brush .mask { fill: var(--bg); opacity: .8; } .brush .window { fill: var(--accent); fill-opacity: .08; stroke: var(--accent); cursor: grab; } .brush .handle { fill: var(--accent); cursor: ew-resize; }
 .content { overflow-x: auto; margin-top: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; } th { background: var(--head); color: var(--muted); font-weight: 500; }
-th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); } th:first-child, td:first-child, .yearly th:nth-child(2), .yearly td:nth-child(2), .names th:nth-child(2), .names td:nth-child(2) { text-align: left; } tbody tr:hover { background: var(--head); } .yearly tbody tr:nth-child(3n + 1) td { border-top: 2px solid var(--line); }
+th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); } th:first-child, td:first-child, .yearly th:nth-child(2), .yearly td:nth-child(2), .names th:nth-child(2), .names td:nth-child(2) { text-align: left; } tbody tr:hover { background: var(--head); } .yearly tbody tr:nth-child(2n + 1) td { border-top: 2px solid var(--line); }
 .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
 footer { padding: 0 4px 20px; font-size: 12px; line-height: 1.9; color: var(--muted); }
 #tooltip { position: fixed; z-index: 10; pointer-events: none; min-width: 170px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0000001f; font-size: 12px; color: var(--muted); }
@@ -71,7 +71,7 @@ function windowSeries() {
     });
 }
 
-// 顶部指标卡片：按时间窗口内扣费+滑点口径的日收益率（当日盈亏 / 前一日资产）重新计算，算法与全区间绩效表一致。
+// 顶部指标卡片：按时间窗口内扣费口径的日收益率（当日盈亏 / 前一日资产）重新计算，算法与全区间绩效表一致。
 function drawSummary(series) {
     const item = series[series.length - 1], count = range.end - range.start + 1;
     let mean = 0, variance = 0, held = 0, turnover = 0;
@@ -87,7 +87,7 @@ function drawSummary(series) {
     const cards = [["年化收益", percent(annual)], ["Sharpe", variance > 0 ? (mean / Math.sqrt(variance) * Math.sqrt(252)).toFixed(2) : "—"], ["最大回撤", percent(worst)],
         ["Calmar", worst < 0 ? (annual / -worst).toFixed(2) : "—"], ["持仓日占比", percent(held / count)], ["日均换手", percent(turnover / count)]];
     document.getElementById("summary").innerHTML = cards.map(card => `<div class="stat"><span>${card[0]}</span><strong>${card[1]}</strong></div>`).join("");
-    document.getElementById("summary-caption").textContent = `扣费+滑点口径 · ${formatDate(data.dates[range.start])} — ${formatDate(data.dates[range.end])} · ${count} 个交易日 · 区间盈亏 ${amount(item.pnl[count])} 元`;
+    document.getElementById("summary-caption").textContent = `扣费口径 · ${formatDate(data.dates[range.start])} — ${formatDate(data.dates[range.end])} · ${count} 个交易日 · 区间盈亏 ${amount(item.pnl[count])} 元`;
 }
 
 // 画时间窗口内的曲线，index 为窗口内交易日的序号（起点为 -1），对应 data.dates 的下标 range.start + index 和曲线上的第 index + 1 个点。
@@ -143,7 +143,7 @@ function drawChart(id, key, height, format, series) {
     element.onclick = event => showDay(range.start + indexAt(event));
 }
 
-// 时间窗口滑块：缩略图为全区间扣费+滑点口径的累计盈亏；拖动两端的手柄调整窗口的开头和结尾，拖动中间平移窗口，双击恢复全区间；窗口至少保留 5 个交易日。
+// 时间窗口滑块：缩略图为全区间扣费口径的累计盈亏；拖动两端的手柄调整窗口的开头和结尾，拖动中间平移窗口，双击恢复全区间；窗口至少保留 5 个交易日。
 function drawBrush() {
     const element = document.getElementById("brush");
     const width = element.clientWidth, height = 56, count = data.dates.length, minimum = Math.min(5, count - 1);
@@ -157,7 +157,7 @@ function drawBrush() {
     svg += `<rect class="window" x="${x(range.start)}" y="1" width="${x(range.end) - x(range.start)}" height="${height - 2}"/>`;
     svg += `<rect class="handle" x="${x(range.start) - 4}" y="${height / 2 - 12}" width="8" height="24" rx="3"/><rect class="handle" x="${x(range.end) - 4}" y="${height / 2 - 12}" width="8" height="24" rx="3"/>`;
     element.innerHTML = svg + "</svg>";
-    document.getElementById("range-label").textContent = `时间窗口 ${formatDate(data.dates[range.start])} — ${formatDate(data.dates[range.end])} · ${range.end - range.start + 1} 个交易日 · 窗口内扣费+滑点盈亏 ${amount(values[range.end] - (range.start > 0 ? values[range.start - 1] : 0))} 元`;
+    document.getElementById("range-label").textContent = `时间窗口 ${formatDate(data.dates[range.start])} — ${formatDate(data.dates[range.end])} · ${range.end - range.start + 1} 个交易日 · 窗口内扣费盈亏 ${amount(values[range.end] - (range.start > 0 ? values[range.start - 1] : 0))} 元`;
 
     element.onpointerdown = event => {
         const position = event.clientX - element.getBoundingClientRect().left, index = indexAt(event);
@@ -199,20 +199,20 @@ function drawCharts() {
     drawBrush();
 }
 
-// 当日明细：每行依次为 代码、名称、调仓前股数、股数、买入价、卖出价、个股收益、盈亏、费用、滑点、是否目标、涨停、跌停、停牌；盈亏、费用、滑点单位为元。
+// 当日明细：每行依次为 代码、名称、调仓前股数、股数、买入价、卖出价、个股收益、盈亏、费用、是否目标、涨停、跌停、停牌；盈亏、费用单位为元。
 function showDay(index) {
     selected = index;
     const date = data.dates[index], rows = data.details[date] || [];
-    const cards = [["理论盈亏（元）", signedAmount(data.daily.return_pnl[index])], ["扣费盈亏（元）", signedAmount(data.daily.net_return_pnl[index])], ["扣费+滑点盈亏（元）", signedAmount(data.daily.slippage_return_pnl[index])],
+    const cards = [["理论盈亏（元）", signedAmount(data.daily.return_pnl[index])], ["扣费盈亏（元）", signedAmount(data.daily.net_return_pnl[index])],
         ["换手", percent(data.daily.turnover[index])], ["仓位", percent(data.daily.exposure[index])], ["持仓数", rows.filter(row => row[3] > 0).length + " 只"]];
     document.getElementById("day-title").textContent = formatDate(date) + " 当日明细";
     document.getElementById("day-summary").innerHTML = cards.map(card => `<div class="stat"><span>${card[0]}</span><strong>${card[1]}</strong></div>`).join("");
     const body = rows.map(row => {
-        const flags = [[row[11], "涨停"], [row[12], "跌停"], [row[13], "停牌"], [!row[10], "非目标"]].filter(flag => flag[0]).map(flag => flag[1]).join(" ");
+        const flags = [[row[10], "涨停"], [row[11], "跌停"], [row[12], "停牌"], [!row[9], "非目标"]].filter(flag => flag[0]).map(flag => flag[1]).join(" ");
         const price = value => value === null ? "—" : value.toFixed(2);
-        return `<tr><td>${row[0]}</td><td>${row[1] || ""}</td><td>${amount(row[2], 2)}</td><td>${amount(row[3], 2)}</td><td>${price(row[4])}</td><td>${price(row[5])}</td><td>${signed(row[6])}</td><td>${signedAmount(row[7])}</td><td>${amount(row[8], 2)}</td><td>${amount(row[9], 2)}</td><td>${flags}</td></tr>`;
+        return `<tr><td>${row[0]}</td><td>${row[1] || ""}</td><td>${amount(row[2], 2)}</td><td>${amount(row[3], 2)}</td><td>${price(row[4])}</td><td>${price(row[5])}</td><td>${signed(row[6])}</td><td>${signedAmount(row[7])}</td><td>${amount(row[8], 2)}</td><td>${flags}</td></tr>`;
     }).join("");
-    document.getElementById("day-table").innerHTML = rows.length ? `<table class="names"><thead><tr><th>代码</th><th>名称</th><th>调仓前股数</th><th>股数</th><th>买入价</th><th>卖出价</th><th>个股收益</th><th>盈亏</th><th>费用</th><th>滑点</th><th>标记</th></tr></thead><tbody>${body}</tbody></table>` : "<p>当日没有持仓，也没有目标股票。</p>";
+    document.getElementById("day-table").innerHTML = rows.length ? `<table class="names"><thead><tr><th>代码</th><th>名称</th><th>调仓前股数</th><th>股数</th><th>买入价</th><th>卖出价</th><th>个股收益</th><th>盈亏</th><th>费用</th><th>标记</th></tr></thead><tbody>${body}</tbody></table>` : "<p>当日没有持仓，也没有目标股票。</p>";
     drawCharts();
 }
 
@@ -241,14 +241,14 @@ window.addEventListener("resize", drawCharts);
         metrics = pd.read_csv(os.path.join(self.output_dir, f"{self.strategy_name}Metrics.csv"), dtype={"区间": str, "最大回撤开始": str, "最大回撤结束": str})
         details = pd.read_csv(os.path.join(self.output_dir, f"{self.strategy_name}Details.csv"), dtype={"code": str, "date": str})
 
-        # 绩效表：全区间三种口径对比，分年按年份排列、同一年内依次为各口径。
+        # 绩效表：全区间两种口径对比，分年按年份排列、同一年内依次为各口径。
         formatters = {column: "{:.2%}".format for column in self.PERCENT_COLUMNS}
         formatters["区间盈亏"] = "{:,.0f}".format
         full_table = metrics.loc[metrics["区间"].eq("全区间")].drop(columns="区间").to_html(index=False, border=0, float_format="{:.2f}".format, formatters=formatters)
         yearly_table = metrics.loc[metrics["区间"].ne("全区间")].sort_values("区间", kind="stable").to_html(index=False, border=0, classes="yearly", float_format="{:.2f}".format, formatters=formatters)
 
-        # 月度收益矩阵：扣费+滑点口径，年 × 月，正收益红色、负收益绿色。
-        monthly = ((1 + curve["slippage_return"]).groupby(curve["date"].str[:6]).prod() - 1).to_frame("return")
+        # 月度收益矩阵：扣费口径，年 × 月，正收益红色、负收益绿色。
+        monthly = ((1 + curve["net_return"]).groupby(curve["date"].str[:6]).prod() - 1).to_frame("return")
         monthly["year"] = monthly.index.str[:4]
         monthly["month"] = monthly.index.str[4:].astype(int)
         monthly = monthly.pivot(index="year", columns="month", values="return").reindex(columns=range(1, 13))
@@ -272,16 +272,16 @@ window.addEventListener("resize", drawCharts);
             group.loc[group["hold"] & group["code"].isin(previous["code"]), "动作"] = "保持"
             group = pd.concat([group, previous.loc[~previous["code"].isin(group.loc[group["hold"], "code"])].assign(动作="卖出")], ignore_index=True)
             trade_date = f"{pd.Timestamp(group['trade_date'].iloc[0]):%Y-%m-%d}" if pd.notna(group["trade_date"].iloc[0]) else "下一交易日"
-            note = "信号为空仓，目标股票均不买入。" if not group["hold"].eq(True).any() else f"持有 {int(group['hold'].eq(True).sum())} 只，10 点等权买入整 100 股。"
+            note = "信号为空仓，目标股票均不买入。" if not group["hold"].eq(True).any() else f"持有 {int(group['hold'].eq(True).sum())} 只，开盘等权买入整 100 股。"
             table = group[["code", "name", *factor_columns, "hold", "动作"]].rename(columns={"code": "代码", "name": "名称", "hold": "持有"}).to_html(index=False, border=0, classes="names", na_rep="", float_format="{:.4g}".format)
             upcoming_table += f'<section><h2>交易日 {trade_date} · 信号日 {pd.Timestamp(date):%Y-%m-%d}</h2><p>{note}动作与上一批持仓比较；卖出行为上一批持有、本批不再持有的股票。</p><div class="content">{table}</div></section>'
             previous = group.loc[group["hold"].eq(True), ["code", "name"]]
 
-        # 曲线、每日盈亏和逐股明细嵌入页面，由脚本绘制图表和当日明细，并按滑块选择的时间窗口计算顶部指标卡片（取最贴近实盘的扣费+滑点口径）。
+        # 曲线、每日盈亏和逐股明细嵌入页面，由脚本绘制图表和当日明细，并按滑块选择的时间窗口计算顶部指标卡片（取扣费口径）。
         series = []
         for column in self.LABELS:
             series.append({"id": column, "label": self.LABELS[column], "pnl": (curve[f"{column}_asset"] - self.initial_cash).round(2).tolist()})
-        daily = {column: curve[column].round(6).tolist() for column in ["return_pnl", "net_return_pnl", "slippage_return_pnl", "turnover", "exposure"]}
+        daily = {column: curve[column].round(6).tolist() for column in ["return_pnl", "net_return_pnl", "turnover", "exposure"]}
         details = details.round(6).astype(object)
         details = details.where(details.notna(), None)
         day_rows = {}
@@ -291,26 +291,26 @@ window.addEventListener("resize", drawCharts);
 
         html = f'''<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{self.strategy_name} 策略回测</title><style>{self.STYLE}</style></head><body><main>
 <header><div class="eyebrow">TRADING STRATEGY / BACKTEST REPORT</div><h1>{self.strategy_name} · 策略回测报告</h1>
-<p>{pd.Timestamp(curve["date"].iloc[0]):%Y-%m-%d} — {pd.Timestamp(curve["date"].iloc[-1]):%Y-%m-%d} · {len(curve):,} 个交易日 · 初始现金 {self.initial_cash:,.0f} 元 · 单边费率 {self.fee_rate:.2%}、每笔最低 {self.min_fee:g} 元 · 滑点：买入按 10 点最高价、卖出按 10 点最低价</p></header>
+<p>{pd.Timestamp(curve["date"].iloc[0]):%Y-%m-%d} — {pd.Timestamp(curve["date"].iloc[-1]):%Y-%m-%d} · {len(curve):,} 个交易日 · 初始现金 {self.initial_cash:,.0f} 元 · 单边费率 {self.fee_rate:.2%}、每笔最低 {self.min_fee:g} 元 · 买卖均按开盘价成交</p></header>
 <nav class="tabs"><button class="active" data-tab="overview">总览</button><button data-tab="yearly">分年</button><button data-tab="upcoming">下一交易日持仓</button></nav>
 <div id="overview" class="tab">
 <div id="summary-caption" class="caption"></div><div id="summary" class="stats"></div>
 <section><h2>累计盈亏</h2><p>从所选时间窗口首日调仓前的 0 开始累计，顶部指标也按该窗口重新计算；单位为元（达到 10 万元时以万元显示）；拖动下方滑块两端调整窗口的开头和结尾，拖动中间平移，双击恢复全区间；点击曲线查看当日逐股明细。</p><div class="legend">{legend}</div><div id="pnl" class="chart"></div><div id="brush" class="brush"></div><div id="range-label" class="caption"></div></section>
 <section><h2>动态回撤</h2><p>当前资产 / 时间窗口内（含起点）的最高资产 − 1，随上方滑块选择的窗口重新计算；点击曲线查看当日逐股明细。</p><div class="legend">{legend}</div><div id="drawdown" class="chart"></div></section>
-<section><h2 id="day-title">当日明细</h2><p>日期为交易日：当日 10 点按买入价调仓，持有到下一交易日 10 点按卖出价计算盈亏；价格为未复权的 10 点价格，卖出价已按复权因子折算到当日股数口径。盈亏 = 股数 × (卖出价 − 买入价)，费用 = 成交金额 × 单边费率（每笔不足最低佣金时按最低佣金收），滑点 = 成交价与 10 点价格的差额，单位为元。</p><div id="day-summary" class="stats"></div><div id="day-table" class="content"></div></section>
+<section><h2 id="day-title">当日明细</h2><p>日期为交易日：当日开盘按买入价调仓，持有到下一交易日开盘按卖出价计算盈亏；价格为未复权的开盘价，卖出价已按复权因子折算到当日股数口径。盈亏 = 股数 × (卖出价 − 买入价)，费用 = 成交金额 × 单边费率（每笔不足最低佣金时按最低佣金收），单位为元。</p><div id="day-summary" class="stats"></div><div id="day-table" class="content"></div></section>
 <section><h2>全区间绩效对比</h2><div class="content">{full_table}</div></section>
 </div>
 <div id="yearly" class="tab" hidden>
 <section><h2>分年绩效</h2><p>每年单独计算，回撤每年重置；首尾年份可能不完整。</p><div class="content">{yearly_table}</div></section>
-<section><h2>月度收益</h2><p>扣费+滑点口径，按月复利累计；红色为正收益、绿色为负收益。</p><div class="content">{monthly_table}</div></section>
+<section><h2>月度收益</h2><p>扣费口径，按月复利累计；红色为正收益、绿色为负收益。</p><div class="content">{monthly_table}</div></section>
 </div>
 <div id="upcoming" class="tab" hidden>
 {upcoming_table}
 </div>
-<footer><b>计算口径</b><br>信号日收盘后确定持仓，下一交易日 10 点按未复权价调仓，持有到再下一交易日 10 点；尚无收益的下一交易日不参与评估。
-调仓时把现金与可卖持仓的变现金额（按 10 点最低价、扣费后）等分给目标股票，每只按 10 点最高价加费用向下取整到 100 股，剩余部分持有现金，现金不会透支；持仓数量每日按复权因子的变化调整。
-10 点价格达到涨停价不买入、达到跌停价不卖出，停牌或无行情的股票不能买卖。<br>
-三种口径是同一组成交下的盈亏：理论按 10 点价格成交且不收费；扣费再减去费用，每只股票每天的买入或卖出算一笔，费用 = 成交金额 × 单边费率、不足最低佣金时按最低佣金收；扣费+滑点再减去买入按 10 点分钟线最高价、卖出按最低价成交相对 10 点价格的差额，即账户的真实盈亏。日收益率 = 当日盈亏 / 前一日资产。<br>
+<footer><b>计算口径</b><br>信号日收盘后确定持仓，下一交易日开盘按未复权开盘价调仓，持有到再下一交易日开盘；尚无收益的下一交易日不参与评估。
+调仓时把现金与可卖持仓的变现金额（按开盘价、扣费后）等分给目标股票，每只按开盘价加费用向下取整到 100 股，剩余部分持有现金，现金不会透支；持仓数量每日按复权因子的变化调整。
+开盘价达到涨停价不买入、达到跌停价不卖出，停牌或无行情的股票不能买卖。<br>
+两种口径是同一组成交下的盈亏：理论按开盘价成交且不收费；扣费再减去费用，每只股票每天的买入或卖出算一笔，费用 = 成交金额 × 单边费率、不足最低佣金时按最低佣金收，即账户的真实盈亏。日收益率 = 当日盈亏 / 前一日资产。<br>
 年化收益 = 净值^(252 / 交易日数) − 1；Sharpe、Sortino 不扣无风险利率，Sortino 的下行波动 = √(mean(min(日收益, 0)²))；日胜率只统计有持仓的交易日，月胜率只统计有持仓的月份；最长连亏天数为日收益连续为负的交易日数；日均换手为买卖双边。生成时间：{pd.Timestamp.now():%Y-%m-%d %H:%M}。</footer>
 </main><div id="tooltip" hidden></div>
 <script id="report-data" type="application/json">{json.dumps({"dates": curve["date"].tolist(), "initial_cash": self.initial_cash, "series": series, "daily": daily, "details": day_rows}, ensure_ascii=False)}</script><script>{self.SCRIPT}</script></body></html>'''

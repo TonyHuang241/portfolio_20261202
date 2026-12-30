@@ -1,7 +1,7 @@
 {
     "factor_data_dir": "a_share_market_data/factors/",
     "stock_daily_dir": "a_share_market_data/stock_daily/",
-    "backtest_data_dir": "a_share_market_data/stock_daily/daily_stock_data_10am.parquet",
+    "backtest_data_dir": "a_share_market_data/stock_daily/daily_stock_data.parquet",
     "limit_price_dir": "a_share_market_data/limit_price/",
     "stock_st_status_dir": "a_share_market_data/stock_st_status/",
     "stock_info_path": "a_share_market_data/stock_info/stock_info.parquet",
@@ -9,7 +9,7 @@
     "holdings_path": "",
     "strategy": "MarketTiming",
     "start_date": "20180101",
-    "fee_rate": 0.001,
+    "fee_rate": 0.0005,
     "min_fee": 5,
     "initial_cash": 100000,
     "strategies": {

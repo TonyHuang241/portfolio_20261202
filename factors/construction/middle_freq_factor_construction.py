@@ -51,14 +51,15 @@ class MiddleFreqFactorConstructor:
         stock_pool["date"] = days.strftime("%Y%m%d").take(day_codes)
         stock_pool = stock_pool.loc[stock_pool["date"].isin(trade_dates), ["date", "code"]]
 
-        # 只保留 stock_index 指数的成分股：成分股快照每半年一期，每个日期使用当天及之前最近一期快照，首期快照之前的日期没有样本。
-        index_stock = pd.read_parquet(os.path.join(self.index_stock_dir, "index_stock.parquet"), columns=["code", "date"], filters=[("index_code", "==", self.stock_index)])
-        index_stock = index_stock.rename(columns={"date": "snapshot_date"})
-        snapshot_dates = pd.DataFrame({"date": trade_dates})
-        for snapshot_date in sorted(index_stock["snapshot_date"].unique()):
-            snapshot_dates.loc[snapshot_dates["date"] >= snapshot_date, "snapshot_date"] = snapshot_date
-        index_stock = index_stock.merge(snapshot_dates, on="snapshot_date")
-        stock_pool = stock_pool.merge(index_stock[["code", "date"]], on=["code", "date"])
+        # 只保留 stock_index 指数的成分股：成分股快照每半年一期，每个日期使用当天及之前最近一期快照，首期快照之前的日期没有样本；stock_index 为空时不限指数范围，使用全市场股票。
+        if self.stock_index:
+            index_stock = pd.read_parquet(os.path.join(self.index_stock_dir, "index_stock.parquet"), columns=["code", "date"], filters=[("index_code", "==", self.stock_index)])
+            index_stock = index_stock.rename(columns={"date": "snapshot_date"})
+            snapshot_dates = pd.DataFrame({"date": trade_dates})
+            for snapshot_date in sorted(index_stock["snapshot_date"].unique()):
+                snapshot_dates.loc[snapshot_dates["date"] >= snapshot_date, "snapshot_date"] = snapshot_date
+            index_stock = index_stock.merge(snapshot_dates, on="snapshot_date")
+            stock_pool = stock_pool.merge(index_stock[["code", "date"]], on=["code", "date"])
 
         stock_st_status = pd.read_parquet(os.path.join(self.stock_st_status_dir, "stock_st_status.parquet"), columns=["code", "date", "is_st"])
         stock_pool = stock_pool.merge(stock_st_status, on=["code", "date"], how="left")
